@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export async function createInvestment(
@@ -89,23 +88,7 @@ if (
 }
 
 
-  const authSupabase =
-    await createClient();
-
-  const {
-    data: { user },
-  } =
-    await authSupabase.auth.getUser();
-
-  if (!user) {
-    throw new Error(
-      "Not authenticated"
-    );
-  }
-console.log(
-  "CURRENT USER",
-  user.id
-);
+  const { supabase, user } = await requireUser();
   const {
     data: transaction,
     error: transactionError,
@@ -170,11 +153,8 @@ console.log(
     console.error(error);
     throw error;
   }
-const serverSupabase =
-  await createClient();
-
 const { error: historyError } =
-  await serverSupabase
+  await supabase
     .from(
       "investment_transactions"
     )

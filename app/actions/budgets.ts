@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export async function createBudget(
@@ -10,19 +9,7 @@ export async function createBudget(
   const categoryId = formData.get(
     "categoryId"
   ) as string;
-const authSupabase =
-  await createClient();
-
-const {
-  data: { user },
-} =
-  await authSupabase.auth.getUser();
-
-if (!user) {
-  throw new Error(
-    "Not authenticated"
-  );
-}
+  const { supabase, user } = await requireUser();
   const monthlyLimit = Number(
     formData.get("monthlyLimit")
   );
@@ -45,10 +32,13 @@ export async function deleteBudget(
 ) {
   const id = formData.get("id") as string;
 
+  const { supabase, user } = await requireUser();
+
   const { error } = await supabase
     .from("budgets")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) throw error;
 

@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 export async function createTransaction(
   formData: FormData
@@ -64,18 +63,7 @@ if (
     "Category is required for expenses"
   );
 }
-const authSupabase =
-  await createClient();
-
-const {
-  data: { user },
-} = await authSupabase.auth.getUser();
-
-if (!user) {
-  throw new Error(
-    "Not authenticated"
-  );
-}
+  const { supabase, user } = await requireUser();
 
   const { error } = await supabase
     .from("transactions")
@@ -133,6 +121,8 @@ const transactionDate =
     formData.get("amount")
   );
 
+  const { supabase, user } = await requireUser();
+
   const { error } = await supabase
     .from("transactions")
     .update({
@@ -143,7 +133,8 @@ const transactionDate =
   transaction_date:
     transactionDate,
 })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) {
     throw error;
@@ -159,10 +150,13 @@ export async function deleteTransaction(
 ) {
   const id = formData.get("id") as string;
 
+  const { supabase, user } = await requireUser();
+
   const { error } = await supabase
     .from("transactions")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) {
   console.error(

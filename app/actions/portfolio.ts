@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { getPortfolioValue } from "@/lib/portfolio";
 
@@ -16,19 +15,7 @@ export async function saveSnapshot() {
       .toISOString()
       .split("T")[0];
 
-const authSupabase =
-  await createClient();
-
-const {
-  data: { user },
-} =
-  await authSupabase.auth.getUser();
-
-if (!user) {
-  throw new Error(
-    "Not authenticated"
-  );
-}
+  const { supabase, user } = await requireUser();
 
   const { data: existing } =
     await supabase

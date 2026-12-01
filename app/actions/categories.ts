@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export async function createCategory(
@@ -15,19 +14,7 @@ export async function createCategory(
       "categoryType"
     ) as string;
 
-  const authSupabase =
-    await createClient();
-
-  const {
-    data: { user },
-  } =
-    await authSupabase.auth.getUser();
-
-  if (!user) {
-    throw new Error(
-      "Not authenticated"
-    );
-  }
+  const { supabase, user } = await requireUser();
 
   const { error } =
     await supabase
@@ -61,6 +48,8 @@ export async function deleteCategory(
   const categoryId =
     formData.get("id") as string;
 
+  const { supabase, user } = await requireUser();
+
   const { data: transactions } =
     await supabase
       .from("transactions")
@@ -69,6 +58,7 @@ export async function deleteCategory(
         "category_id",
         categoryId
       )
+      .eq("user_id", user.id)
       .limit(1);
 
   if (
@@ -84,7 +74,8 @@ export async function deleteCategory(
     await supabase
       .from("categories")
       .delete()
-      .eq("id", categoryId);
+      .eq("id", categoryId)
+      .eq("user_id", user.id);
 
   if (error) {
     throw error;

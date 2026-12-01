@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export async function sellInvestment(
@@ -34,23 +33,7 @@ const sellDate =
       "accountId"
     ) as string;
 
-    const authSupabase =
-  await createClient();
-
-const {
-  data: { user },
-} =
-  await authSupabase.auth.getUser();
-
-if (!user) {
-  throw new Error(
-    "Not authenticated"
-  );
-}
-console.log(
-  "CURRENT USER",
-  user.id
-);
+  const { supabase, user } = await requireUser();
   // Validation
   if (!symbol) {
     throw new Error(
@@ -160,7 +143,8 @@ let costBasis = 0;
     .eq(
       "id",
       investment.id
-    );
+    )
+    .eq("user_id", user.id);
 }
 
     // Sell partial lot
@@ -187,7 +171,8 @@ let costBasis = 0;
     .eq(
       "id",
       investment.id
-    );
+    )
+    .eq("user_id", user.id);
 
   remainingToSell = 0;
 }
@@ -231,11 +216,8 @@ await supabase
   });
   
 
-const serverSupabase =
-  await createClient();
-
 const { error: historyError } =
-  await serverSupabase
+  await supabase
     .from(
       "investment_transactions"
     )

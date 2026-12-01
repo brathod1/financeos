@@ -1,7 +1,6 @@
 "use server";
 
-import { supabase } from "@/supabase/client";
-import { createClient } from "@/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 
 export async function createAccount(
@@ -24,26 +23,9 @@ export async function createAccount(
     formData.get("includeInNetWorth") ===
     "on";
 
-  const authSupabase =
-  await createClient();
+  const { supabase, user } = await requireUser();
 
-const {
-  data: { user },
-} = await authSupabase.auth.getUser();
-
-console.log(
-  "USER:",
-  user
-);
-
-if (!user) {
-  console.log(
-    "AUTH FAILED"
-  );
-  return;
-}
-
-const { error } = await supabase
+  const { error } = await supabase
   .from("accounts")
   .insert({
     user_id: user.id,
@@ -92,6 +74,8 @@ export async function updateAccount(
     formData.get("includeInNetWorth") ===
     "on";
 
+  const { supabase, user } = await requireUser();
+
   const { error } = await supabase
     .from("accounts")
     .update({
@@ -102,7 +86,8 @@ export async function updateAccount(
       include_in_networth:
         includeInNetWorth,
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) {
     console.error(error);
@@ -118,13 +103,16 @@ export async function deleteAccount(
 ) {
   const id = formData.get("id") as string;
 
+  const { supabase, user } = await requireUser();
+
   const { count } = await supabase
     .from("transactions")
     .select("*", {
       count: "exact",
       head: true,
     })
-    .eq("account_id", id);
+    .eq("account_id", id)
+    .eq("user_id", user.id);
 
   if ((count ?? 0) > 0) {
     throw new Error(
@@ -135,7 +123,8 @@ export async function deleteAccount(
   const { error } = await supabase
     .from("accounts")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) {
     throw error;
